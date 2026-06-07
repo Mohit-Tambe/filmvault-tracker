@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FilmVault — Content Acquisition Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0d0d0d;
+    --surface: #161616;
+    --surface2: #1f1f1f;
+    --border: #2a2a2a;
+    --accent: #e8c547;
+    --accent2: #e87847;
+    --text: #f0f0f0;
+    --muted: #666;
+    --success: #4ade80;
+    --error: #f87171;
+    --warning: #fb923c;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+  }
+
+  /* Header */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.8rem;
+    letter-spacing: 2px;
+    color: var(--accent);
+  }
+
+  .logo span { color: var(--text); }
+
+  .header-badge {
+    font-size: 0.7rem;
+    background: rgba(232,197,71,0.1);
+    border: 1px solid rgba(232,197,71,0.3);
+    color: var(--accent);
+    padding: 4px 12px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  /* Main layout */
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 24px;
+  }
+
+  /* Search section */
+  .search-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 28px;
+  }
+
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 16px;
+    text-transform: uppercase;
+  }
+
+  .search-row {
+    display: flex;
+    gap: 12px;
+  }
+
+  input[type="text"], select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    padding: 12px 16px;
+    border-radius: 8px;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+
+  input[type="text"]:focus, select:focus {
+    border-color: var(--accent);
+  }
+
+  input[type="date"] {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    padding: 8px 12px;
+    border-radius: 6px;
+    outline: none;
+  }
+
+  .btn {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 12px 24px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .btn:hover { opacity: 0.85; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .btn-outline {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+  }
+
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-green {
+    background: var(--success);
+    color: #000;
+  }
+
+  /* Movie card */
+  .movie-card {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 28px;
+    animation: fadeIn 0.3s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .movie-inner {
+    display: grid;
+    grid-template-columns: 160px 1fr;
+    gap: 24px;
+  }
+
+  @media (max-width: 600px) {
+    .movie-inner { grid-template-columns: 1fr; }
+    .search-row { flex-direction: column; }
+  }
+
+  .movie-poster {
+    width: 160px;
+    height: 230px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .movie-poster-placeholder {
+    width: 160px;
+    height: 230px;
+    background: var(--surface2);
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+    color: var(--muted);
+  }
+
+  .movie-info h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    letter-spacing: 1px;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+
+  .movie-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 0 14px;
+  }
+
+  .tag {
+    font-size: 0.75rem;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  .tag.rating {
+    background: rgba(232,197,71,0.1);
+    border-color: rgba(232,197,71,0.3);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .movie-detail {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+    line-height: 1.5;
+  }
+
+  .movie-detail strong { color: var(--text); }
+
+  .movie-plot {
+    font-size: 0.88rem;
+    color: #aaa;
+    line-height: 1.7;
+    margin: 12px 0 16px;
+    padding: 12px;
+    background: var(--surface2);
+    border-radius: 6px;
+    border-left: 3px solid var(--accent);
+  }
+
+  /* Save form inside card */
+  .save-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr auto;
+    gap: 10px;
+    align-items: end;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  @media (max-width: 700px) {
+    .save-form { grid-template-columns: 1fr 1fr; }
+  }
+
+  .form-group label {
+    display: block;
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 20px;
+    font-size: 0.88rem;
+    display: none;
+    animation: slideUp 0.3s ease;
+    z-index: 999;
+    max-width: 300px;
+  }
+
+  .toast.success { border-color: var(--success); color: var(--success); }
+  .toast.error { border-color: var(--error); color: var(--error); }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Films table */
+  .films-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .films-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .films-count {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+
+  thead {
+    background: var(--surface2);
+  }
+
+  th {
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    vertical-align: middle;
+  }
+
+  tr:hover td { background: var(--surface2); }
+
+  .status-badge {
+    font-size: 0.72rem;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .status-available { background: rgba(74,222,128,0.1); color: var(--success); border: 1px solid rgba(74,222,128,0.3); }
+  .status-acquired { background: rgba(232,197,71,0.1); color: var(--accent); border: 1px solid rgba(232,197,71,0.3); }
+  .status-expired { background: rgba(248,113,113,0.1); color: var(--error); border: 1px solid rgba(248,113,113,0.3); }
+  .status-pending { background: rgba(251,146,60,0.1); color: var(--warning); border: 1px solid rgba(251,146,60,0.3); }
+
+  .empty-state {
+    padding: 60px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .empty-icon { font-size: 3rem; margin-bottom: 12px; }
+
+  /* Loading spinner */
+  .spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(0,0,0,0.2);
+    border-top-color: #000;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Film<span>Vault</span></div>
+  <div class="header-badge">Content Acquisition Tracker</div>
+</header>
+
+<div class="container">
+
+  <!-- Search -->
+  <div class="search-section">
+    <div class="section-title">Search Film</div>
+    <div class="search-row">
+      <input type="text" id="search-input" placeholder="Enter movie name e.g. Pushpa 2, RRR, Inception…" />
+      <button class="btn" id="search-btn" onclick="searchMovie()">🔍 Fetch Details</button>
+    </div>
+  </div>
+
+  <!-- Movie Card (shown after search) -->
+  <div class="movie-card" id="movie-card">
+    <div class="section-title">Film Details</div>
+    <div class="movie-inner">
+      <div id="poster-container"></div>
+      <div>
+        <h2 id="m-title"></h2>
+        <div class="movie-meta" id="m-meta"></div>
+        <div class="movie-detail"><strong>Director:</strong> <span id="m-director"></span></div>
+        <div class="movie-detail"><strong>Cast:</strong> <span id="m-cast"></span></div>
+        <div class="movie-detail"><strong>Language:</strong> <span id="m-language"></span></div>
+        <div class="movie-plot" id="m-plot"></div>
+
+        <!-- Save form -->
+        <div class="save-form">
+          <div class="form-group">
+            <label>Rights Status</label>
+            <select id="rights-status">
+              <option value="Available">Available</option>
+              <option value="Acquired">Acquired</option>
+              <option value="Under Review">Under Review</option>
+              <option value="Expired">Expired</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Agreement Expiry</label>
+            <input type="date" id="expiry-date" />
+          </div>
+          <div class="form-group">
+            <label>Follow-up Status</label>
+            <select id="followup-status">
+              <option value="Pending">Pending</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Completed">Completed</option>
+              <option value="No Response">No Response</option>
+            </select>
+          </div>
+          <button class="btn btn-green" id="save-btn" onclick="saveFilm()">💾 Save to Excel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Films Table -->
+  <div class="films-section">
+    <div class="films-header">
+      <div>
+        <div class="section-title" style="margin:0">Saved Films</div>
+        <div class="films-count" id="films-count">0 films tracked</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-outline" onclick="loadFilms()">↺ Refresh</button>
+        <button class="btn-outline" onclick="downloadExcel()">⬇ Download Excel</button>
+      </div>
+    </div>
+
+    <div id="table-container">
+      <div class="empty-state">
+        <div class="empty-icon">🎬</div>
+        <div>No films tracked yet. Search and save a film above!</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  const API = "http://localhost:5000";
+  let currentMovie = null;
+
+  window.onload = () => loadFilms();
+
+  // Search on Enter key
+  document.getElementById('search-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') searchMovie();
+  });
+
+  function showToast(msg, type = "success") {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = `toast ${type}`;
+    t.style.display = 'block';
+    setTimeout(() => t.style.display = 'none', 3000);
+  }
+
+  async function searchMovie() {
+    const title = document.getElementById('search-input').value.trim();
+    if (!title) { showToast('Please enter a movie name', 'error'); return; }
+
+    const btn = document.getElementById('search-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Searching…';
+
+    try {
+      const res = await fetch(`${API}/search?title=${encodeURIComponent(title)}`);
+      const data = await res.json();
+
+      if (data.error) {
+        showToast('⚠ ' + data.error, 'error');
+        return;
+      }
+
+      currentMovie = data;
+      displayMovie(data);
+
+    } catch (err) {
+      showToast('Cannot reach backend. Is app.py running?', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '🔍 Fetch Details';
+    }
+  }
+
+  function displayMovie(m) {
+    document.getElementById('m-title').textContent = m.name;
+    document.getElementById('m-director').textContent = m.director || 'N/A';
+    document.getElementById('m-cast').textContent = m.cast || 'N/A';
+    document.getElementById('m-language').textContent = m.language || 'N/A';
+    document.getElementById('m-plot').textContent = m.plot || 'No plot available.';
+
+    // Meta tags
+    const meta = document.getElementById('m-meta');
+    meta.innerHTML = `
+      <span class="tag rating">⭐ ${m.rating}</span>
+      <span class="tag">📅 ${m.year}</span>
+      ${(m.genre || '').split(',').map(g => `<span class="tag">${g.trim()}</span>`).join('')}
+    `;
+
+    // Poster
+    const pc = document.getElementById('poster-container');
+    if (m.poster && m.poster !== 'N/A') {
+      pc.innerHTML = `<img class="movie-poster" src="${m.poster}" alt="${m.name}" onerror="this.parentElement.innerHTML='<div class=movie-poster-placeholder>🎬</div>'" />`;
+    } else {
+      pc.innerHTML = `<div class="movie-poster-placeholder">🎬</div>`;
+    }
+
+    document.getElementById('movie-card').style.display = 'block';
+    document.getElementById('movie-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  async function saveFilm() {
+    if (!currentMovie) return;
+
+    const btn = document.getElementById('save-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Saving…';
+
+    const payload = {
+      ...currentMovie,
+      rights_status: document.getElementById('rights-status').value,
+      expiry: document.getElementById('expiry-date').value,
+      followup: document.getElementById('followup-status').value,
+    };
+
+    try {
+      const res = await fetch(`${API}/save`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+
+      if (data.error) {
+        showToast('⚠ ' + data.error, 'error');
+      } else {
+        showToast('✅ ' + data.message);
+        loadFilms();
+        document.getElementById('movie-card').style.display = 'none';
+        document.getElementById('search-input').value = '';
+        currentMovie = null;
+      }
+    } catch (err) {
+      showToast('Save failed. Is app.py running?', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '💾 Save to Excel';
+    }
+  }
+
+  async function loadFilms() {
+    try {
+      const res = await fetch(`${API}/films`);
+      const films = await res.json();
+
+      document.getElementById('films-count').textContent = `${films.length} film${films.length !== 1 ? 's' : ''} tracked`;
+
+      if (!films.length) {
+        document.getElementById('table-container').innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">🎬</div>
+            <div>No films tracked yet. Search and save a film above!</div>
+          </div>`;
+        return;
+      }
+
+      document.getElementById('table-container').innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Film</th>
+              <th>Year</th>
+              <th>Language</th>
+              <th>Genre</th>
+              <th>Rating</th>
+              <th>Rights Status</th>
+              <th>Expiry</th>
+              <th>Follow-up</th>
+              <th>Update</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${films.map((f, i) => `
+              <tr>
+                <td style="color:var(--muted)">${i + 1}</td>
+                <td><strong>${f.name}</strong></td>
+                <td>${f.year || '-'}</td>
+                <td>${(f.language || '-').split(',')[0]}</td>
+                <td>${(f.genre || '-').split(',')[0]}</td>
+                <td><span class="tag rating">⭐ ${f.rating || 'N/A'}</span></td>
+                <td><span class="status-badge status-${(f.rights_status || 'available').toLowerCase().replace(' ','-')}">${f.rights_status || 'Available'}</span></td>
+                <td>${f.expiry || '-'}</td>
+                <td>${f.followup || 'Pending'}</td>
+                <td>
+                  <button class="btn-outline" onclick="quickUpdate('${f.name}')" style="font-size:0.75rem;padding:5px 10px;">Edit</button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>`;
+    } catch (err) {
+      console.log('Could not load films');
+    }
+  }
+
+  async function quickUpdate(name) {
+    const status = prompt(`Rights Status for "${name}":\nAvailable / Acquired / Under Review / Expired`);
+    if (!status) return;
+    const expiry = prompt('Agreement Expiry Date (YYYY-MM-DD):') || '';
+    const followup = prompt('Follow-up Status:\nPending / In Progress / Completed / No Response') || '';
+
+    try {
+      const res = await fetch(`${API}/update`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, rights_status: status, expiry, followup })
+      });
+      const data = await res.json();
+      if (data.success) {
+        showToast('✅ Updated successfully!');
+        loadFilms();
+      }
+    } catch (err) {
+      showToast('Update failed', 'error');
+    }
+  }
+
+  function downloadExcel() {
+    window.open(`${API}/download`, '_blank');
+  }
+</script>
+</body>
+</html>
